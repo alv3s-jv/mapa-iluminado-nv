@@ -1620,6 +1620,9 @@ if(logoutBtn){
       var ring2d = ring.map(function(p){ return toWgs84(p[0], p[1], srsId); });
       var row = { name: r.Name || '', local: normalizeFundacoesLocal(r.LOCAL), geom: wktPolygon(ring2d) };
       FUNDACOES_STAGE_COLS.forEach(function(sc){ row[sc[1]] = !!r[sc[0]]; });
+      /* fundacoes_bess.status é NOT NULL e usado pela cor/legenda no mapa
+         (PENDENTE/ANDAMENTO/CONCLUIDO) — derivado das etapas, não vem do gpkg. */
+      row.status = row.finalizado ? 'CONCLUIDO' : (FUNDACOES_STAGE_COLS.some(function(sc){ return row[sc[1]]; }) ? 'ANDAMENTO' : 'PENDENTE');
       return row;
     });
   }
