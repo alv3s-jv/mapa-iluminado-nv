@@ -2430,18 +2430,20 @@ sb.auth.getSession().then(function(res){
 
   /* ---------- 4. cálculos derivados (curva total semanal, % por área, atrasos) ---------- */
   function resolveCorteEfetivo(curva, corte){
-    /* Sempre avalia em relação à última semana já concluída: data_corte vem bruta
-       da planilha (célula "Data de Corte") e pode cair no início/meio de uma semana
-       ainda em andamento -- ex.: corte = início da semana corrente, semana ainda
-       não fechou. Buscamos o semana_fim da última semana cujo fim já passou
-       (semana_fim <= corte) e usamos esse valor como corte efetivo. Como as
-       semanas são blocos contínuos de 7 dias, testar semana_inicio <= corteEfetivo
-       (código existente em computeAreas/computeCurvaTotal, sem alterações) resulta
-       exatamente no mesmo conjunto de semanas que testar semana_fim <= corte
-       produziria -- ou seja, a semana em andamento fica de fora. */
+    /* A "Data de Corte" da PPD é sempre lançada numa sexta-feira, mas as semanas
+       da Curva S são blocos fixos de segunda a domingo -- ou seja, o corte SEMPRE
+       cai no meio da última semana, nunca no fim dela. A versão anterior cortava
+       pelo calendário (semana_fim <= corte), o que descartava essa última semana
+       inteira mesmo quando ela já tinha avanço real lançado na planilha -- o site
+       ficava sistematicamente uma semana atrás do arquivo importado.
+       Agora o corte efetivo é a última semana com avanço real lançado (real_sem
+       não nulo e diferente de zero em qualquer área), respeitando o limite do
+       corte da PPD -- nunca olha além dele. Semanas futuras sem lançamento (real
+       = 0 porque ainda não foram trabalhadas) continuam de fora. */
     var fimMax = null;
     curva.forEach(function(r){
       if(!r.semana_fim || r.semana_fim > corte) return;
+      if(!r.real_sem) return;
       if(fimMax === null || r.semana_fim > fimMax) fimMax = r.semana_fim;
     });
     return fimMax || corte;
