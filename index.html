@@ -2430,19 +2430,22 @@ sb.auth.getSession().then(function(res){
 
   /* ---------- 4. cálculos derivados (curva total semanal, % por área, atrasos) ---------- */
   function resolveCorteEfetivo(curva, corte){
-    /* A "Data de Corte" da PPD é sempre lançada numa sexta-feira, mas as semanas
-       da Curva S são blocos fixos de segunda a domingo -- ou seja, o corte SEMPRE
-       cai no meio da última semana, nunca no fim dela. A versão anterior cortava
-       pelo calendário (semana_fim <= corte), o que descartava essa última semana
-       inteira mesmo quando ela já tinha avanço real lançado na planilha -- o site
-       ficava sistematicamente uma semana atrás do arquivo importado.
-       Agora o corte efetivo é a última semana com avanço real lançado (real_sem
-       não nulo e diferente de zero em qualquer área), respeitando o limite do
-       corte da PPD -- nunca olha além dele. Semanas futuras sem lançamento (real
-       = 0 porque ainda não foram trabalhadas) continuam de fora. */
+    /* A célula "Data de Corte" da PPD (4 PPD!F8) não é confiável: já confirmamos
+       mais de uma revisão em que ela fica parada numa data antiga mesmo em
+       arquivos mais novos com mais semanas de avanço real lançado -- quem gera a
+       planilha não atualiza esse campo toda vez. Uma versão anterior deste código
+       ainda usava "semana_fim <= corte" como teto, o que recriava o mesmo
+       problema (a trava do corte barrava a semana antes de qualquer checagem de
+       avanço real chegar a valer). Agora o corte do arquivo NÃO é mais usado como
+       limite: o corte efetivo é simplesmente a última semana com avanço real
+       lançado (real_sem não nulo e diferente de zero em qualquer área), com "hoje"
+       (relógio do navegador) como único teto de segurança contra lançamento
+       futuro incorreto. "corte" só sobra como fallback se a curva não tiver
+       nenhuma semana com real lançado ainda. */
+    var hojeISO = new Date().toISOString().slice(0,10);
     var fimMax = null;
     curva.forEach(function(r){
-      if(!r.semana_fim || r.semana_fim > corte) return;
+      if(!r.semana_fim || r.semana_fim > hojeISO) return;
       if(!r.real_sem) return;
       if(fimMax === null || r.semana_fim > fimMax) fimMax = r.semana_fim;
     });
